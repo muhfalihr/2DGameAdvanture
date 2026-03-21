@@ -1,4 +1,4 @@
-package My2DGame.src.main;
+package main;
 
 import javax.swing.JFrame;
 
@@ -17,6 +17,7 @@ public class Main {
         window.setLocationRelativeTo(null);
         window.setVisible(true);
 
+        gamePanel.setupGame();
         gamePanel.startGameThread();
     }
 }

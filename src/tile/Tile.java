@@ -1,4 +1,4 @@
-package My2DGame.src.tile;
+package tile;
 
 import java.awt.image.BufferedImage;
 
