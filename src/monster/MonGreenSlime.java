@@ -3,6 +3,10 @@ package monster;
 import entity.Entity;
 import java.util.Random;
 import main.GamePanel;
+import object.ObjCoinBronze;
+import object.ObjHeart;
+import object.ObjManaCrystal;
+import object.ObjRock;
 
 public class MonGreenSlime extends Entity {
     GamePanel gp;
@@ -11,7 +15,7 @@ public class MonGreenSlime extends Entity {
 
         this.gp = gp;
         
-        type = 2;
+        type = type_monster;
         name = "Green Slime";
         speed = 1;
         maxLife = 4;
@@ -19,6 +23,7 @@ public class MonGreenSlime extends Entity {
         attack = 5;
         defense = 0;
         exp = 2;
+        projectile = new ObjRock(gp);
 
         solidArea.x = 3;
         solidArea.y = 10;
@@ -63,11 +68,35 @@ public class MonGreenSlime extends Entity {
             }
             actionLockCounter = 0;
         }
+
+        int i = new Random().nextInt(100)+1;
+        if(i>99 && projectile.alive == false && shotAvailableCounter == 30) {
+            projectile.set(worldX, worldY, direction, true, this);
+            gp.projectileList.add(projectile);
+            shotAvailableCounter = 0;
+        }
     }
 
     @Override
     public void damageReaction() {
         actionLockCounter = 0;
         direction = gp.player.direction;       
+    }
+
+    @Override
+    public void checkDrop() {
+        // CAST A DIE
+        int i = new Random().nextInt(100)+1;
+
+        // SET THE MONSTER DROP
+        if(i<50) {
+            dropItem(new ObjCoinBronze(gp));
+        }
+        if(i>=50 && i<75) {
+            dropItem(new ObjHeart(gp));
+        }
+        if(i>=75 && i<100) {
+            dropItem(new ObjManaCrystal(gp));
+        }
     }
 }

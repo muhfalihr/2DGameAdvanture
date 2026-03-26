@@ -17,8 +17,11 @@ public class Sound {
         soundUrl[4] = getClass().getResource("/res/sound/fanfare.wav");
         soundUrl[5] = getClass().getResource("/res/sound/hitmonster.wav");
         soundUrl[6] = getClass().getResource("/res/sound/receivedamage.wav");
-        soundUrl[7] = getClass().getResource("/res/sound/swingweapon.wav");
+        soundUrl[7] = getClass().getResource("/res/sound/swingwhooshweapon1.wav");
         soundUrl[8] = getClass().getResource("/res/sound/levelup.wav");
+        soundUrl[9] = getClass().getResource("/res/sound/cursor.wav");
+        soundUrl[10] = getClass().getResource("/res/sound/burning.wav");
+        soundUrl[11] = getClass().getResource("/res/sound/cuttree.wav");
     }
 
     public void setFile(int i) {

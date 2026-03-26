@@ -4,8 +4,12 @@ import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import main.GamePanel;
 import main.KeyHandler;
+import object.ObjAxe;
+import object.ObjFireball;
+import object.ObjKey;
 import object.ObjShieldWood;
 import object.ObjSwordNormal;
 
@@ -17,15 +21,18 @@ public class Player extends Entity {
     public final int screenY;
     int standCounter = 0;
     public boolean attackCanceled = false;
+    public ArrayList<Entity> inventory = new ArrayList<>();
+    public final int maxInventorySize = 20;
 
     public Player(GamePanel gp, KeyHandler keyH) {
         super(gp);
-        // this.gp = gp;
+
         this.keyH = keyH;
 
         screenX = gp.screenWidth/2 - (gp.tileSize/2);
         screenY = gp.screenHeight/2 - (gp.tileSize/2);
 
+        // SOLID AREA
         solidArea = new Rectangle();
         solidArea.x = 8;
         solidArea.y = 16;
@@ -33,13 +40,14 @@ public class Player extends Entity {
         solidAreaDefaultY = solidArea.y;
         solidArea.width = 32;
         solidArea.height = 32;
-
-        attackArea.width = 36;
-        attackArea.height = 36;
+        // ATTACK AREA
+        // attackArea.width = 36;
+        // attackArea.height = 36;
 
         setDefaultValues();
         getImage();
         getPlayerAttackImage();
+        setItems();
     }
 
     public void setDefaultValues() {
@@ -55,6 +63,9 @@ public class Player extends Entity {
         level = 1;
         maxLife = 6;
         life = maxLife;
+        maxMana = 4;
+        mana = maxMana;
+        ammo = 10;
         strength = 1; // the more strength he has, the more damage he gives.
         dexterity = 1; // the more dexterity he has, the less damage he receives.
         exp = 0;
@@ -62,11 +73,21 @@ public class Player extends Entity {
         coin = 0;
         currentWeapon = new ObjSwordNormal(gp);
         currentShield = new ObjShieldWood(gp);
+        projectile = new ObjFireball(gp);
+        // projectile = new ObjRock(gp);
         attack = getAttack(); // the total attack value is decided by strength and weapon
         defense = getDefense(); // the total defense value is decided by dexterity and shield
     }
 
+    public void setItems() {
+        inventory.add(currentWeapon);
+        inventory.add(currentShield);
+        inventory.add(new ObjAxe(gp));
+        inventory.add(new ObjKey(gp));
+    }
+
     public int getAttack() {
+        attackArea = currentWeapon.attackArea;
         return attack = strength*currentWeapon.attackValue;
     }
 
@@ -86,16 +107,29 @@ public class Player extends Entity {
     }
 
     public void getPlayerAttackImage() {
-        attackDown1 = setup("/player/attacks/boy_attack_down_1", gp.tileSize, gp.tileSize*2);
-        attackDown2 = setup("/player/attacks/boy_attack_down_2", gp.tileSize, gp.tileSize*2);
-        attackUp1 = setup("/player/attacks/boy_attack_up_1", gp.tileSize, gp.tileSize*2);
-        attackUp2 = setup("/player/attacks/boy_attack_up_2", gp.tileSize, gp.tileSize*2);
-        attackRight1 = setup("/player/attacks/boy_attack_right_1", gp.tileSize*2, gp.tileSize);
-        attackRight2 = setup("/player/attacks/boy_attack_right_2", gp.tileSize*2, gp.tileSize);
-        attackLeft1 = setup("/player/attacks/boy_attack_left_1", gp.tileSize*2, gp.tileSize);
-        attackLeft2 = setup("/player/attacks/boy_attack_left_2", gp.tileSize*2, gp.tileSize);
+        if(currentWeapon.type == type_sword) {
+            attackDown1 = setup("/player/attacks/boy_attack_down_1", gp.tileSize, gp.tileSize*2);
+            attackDown2 = setup("/player/attacks/boy_attack_down_2", gp.tileSize, gp.tileSize*2);
+            attackUp1 = setup("/player/attacks/boy_attack_up_1", gp.tileSize, gp.tileSize*2);
+            attackUp2 = setup("/player/attacks/boy_attack_up_2", gp.tileSize, gp.tileSize*2);
+            attackRight1 = setup("/player/attacks/boy_attack_right_1", gp.tileSize*2, gp.tileSize);
+            attackRight2 = setup("/player/attacks/boy_attack_right_2", gp.tileSize*2, gp.tileSize);
+            attackLeft1 = setup("/player/attacks/boy_attack_left_1", gp.tileSize*2, gp.tileSize);
+            attackLeft2 = setup("/player/attacks/boy_attack_left_2", gp.tileSize*2, gp.tileSize);
+        }
+        if(currentWeapon.type == type_axe) {
+            attackDown1 = setup("/player/attacks/boy_axe_down_1", gp.tileSize, gp.tileSize*2);
+            attackDown2 = setup("/player/attacks/boy_axe_down_2", gp.tileSize, gp.tileSize*2);
+            attackUp1 = setup("/player/attacks/boy_axe_up_1", gp.tileSize, gp.tileSize*2);
+            attackUp2 = setup("/player/attacks/boy_axe_up_2", gp.tileSize, gp.tileSize*2);
+            attackRight1 = setup("/player/attacks/boy_axe_right_1", gp.tileSize*2, gp.tileSize);
+            attackRight2 = setup("/player/attacks/boy_axe_right_2", gp.tileSize*2, gp.tileSize);
+            attackLeft1 = setup("/player/attacks/boy_axe_left_1", gp.tileSize*2, gp.tileSize);
+            attackLeft2 = setup("/player/attacks/boy_axe_left_2", gp.tileSize*2, gp.tileSize);
+        }
     }
 
+    @Override
     public void update() {
         if(attacking == true) {
             attacking();
@@ -132,6 +166,9 @@ public class Player extends Entity {
             // CHECK MONSTER COLLISION
             int monsterIndex = gp.cChecker.checkEntity(this, gp.monster);
             contactMonster(monsterIndex);
+
+            // CHECK INTERACTIVE TILE COLLISION
+            int tileIndex = gp.cChecker.checkEntity(this, gp.iTile);
 
             // CHECK EVENT
             gp.eHandler.checkEvent();
@@ -172,6 +209,20 @@ public class Player extends Entity {
                 standCounter = 0;
             }
         }
+
+        if(gp.keyH.shotKeyPressed == true && projectile.alive == false
+             && shotAvailableCounter == 30 && projectile.haveResource(this) == true) {
+            // SET DEFAULT COORDINATES, DIRECTION AND USER
+            projectile.set(worldX, worldY, direction, true, this);
+
+            // SUBSTRACT THE COST (MANA, AMMO ETC.)
+            projectile.substractResource(this);
+
+            // ADD IT TO THE LIST
+            gp.projectileList.add(projectile);
+            shotAvailableCounter = 0;
+            gp.playSE(10);
+        }
         
         // This needs to be outside of key if statement!
         if(invincible == true) {
@@ -180,6 +231,9 @@ public class Player extends Entity {
                 invincible = false;
                 invincibleCounter = 0;
             }
+        }
+        if(shotAvailableCounter<30) {
+            shotAvailableCounter++;
         }
     }
 
@@ -216,7 +270,10 @@ public class Player extends Entity {
 
             // Check monster collision with the updated worldX, worldY and solidArea
             int monsterIndex = gp.cChecker.checkEntity(this, gp.monster);
-            damageMonster(monsterIndex);
+            damageMonster(monsterIndex, attack);
+
+            int iTileIndex = gp.cChecker.checkEntity(this, gp.iTile);
+            damageInteractiveTile(iTileIndex);
 
             worldX = currentWorldX;
             worldY = currentWorldY;
@@ -232,6 +289,26 @@ public class Player extends Entity {
 
     public void pickUpObject(int i) {
         if(i != 999) {
+            // PICKUP ONLY ITEMS
+            if(gp.obj[i].type == type_pickupOnly) {
+                gp.obj[i].use(this);
+                gp.obj[i] = null;
+            }
+            // INVENTORY ITEMS
+            else {
+                String text;
+                if(inventory.size()!=maxInventorySize) {
+                    inventory.add(gp.obj[i]);
+                    gp.playSE(1);
+                    text = "Got a " + gp.obj[i].name + "!";
+                }
+                else {
+                    text = "You cannot carry any more!";
+                }
+    
+                gp.ui.addMessage(text);
+                gp.obj[i] = null;
+            }
         }
     }
 
@@ -245,7 +322,7 @@ public class Player extends Entity {
         }
     }
 
-    public void damageMonster(int i) {
+    public void damageMonster(int i, int attack) {
         if(i!=999) {
             if(gp.monster[i].invincible == false) {
                 gp.playSE(5);
@@ -274,6 +351,24 @@ public class Player extends Entity {
         }
     }
 
+    public void damageInteractiveTile(int i) {
+        if(
+            i!=999 && gp.iTile[i].destructible == true && 
+            gp.iTile[i].isCorrectItem(this) == true &&
+            gp.iTile[i].invincible == false
+        ) {
+            gp.iTile[i].playSE();
+            gp.iTile[i].life--;
+            gp.iTile[i].invincible = true;
+
+            generateParticle(gp.iTile[i], gp.iTile[i]);
+
+            if(gp.iTile[i].life == 0) {
+                gp.iTile[i] = gp.iTile[i].getDestroyForm();
+            }
+        }
+    }
+
     public void checkLevelUp() {
         if(exp>=nextLevelExp) {
             level++;
@@ -292,7 +387,7 @@ public class Player extends Entity {
 
     public void contactMonster(int i) {
         if (i!=999) {
-            if(invincible == false) {
+            if(invincible == false && gp.monster[i].dying == false) {
                 gp.playSE(6);
 
                 int damage = gp.monster[i].attack - defense;
@@ -301,6 +396,26 @@ public class Player extends Entity {
                 }
                 life -= damage;
                 invincible = true;
+            }
+        }
+    }
+
+    public void selectItem() {
+        int itemIndex = gp.ui.getItemIndexOnSlot();
+        if(itemIndex<inventory.size()) {
+            Entity selectedItem = inventory.get(itemIndex);
+            if(selectedItem.type == type_sword || selectedItem.type == type_axe) {
+                currentWeapon = selectedItem;
+                attack = getAttack();
+                getPlayerAttackImage();
+            }
+            if(selectedItem.type == type_shield) {
+                currentShield = selectedItem;
+                defense = getDefense();
+            }
+            if(selectedItem.type == type_consumable) {
+                selectedItem.use(this);
+                inventory.remove(itemIndex);
             }
         }
     }
